@@ -1,0 +1,579 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CYBER ESCAPE – The Hacker's Mission</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Orbitron:wght@500;700;900&family=Rajdhani:wght@400;500;600;700&display=swap"
+    rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+
+<body>
+  <!-- Global animated background & subtle scanline overlay -->
+  <canvas id="bg-canvas" aria-hidden="true"></canvas>
+  <div class="cyber-scanlines" aria-hidden="true"></div>
+
+  <!-- ==================== HOME SCREEN ==================== -->
+  <section id="home-screen" class="screen active">
+    <div class="home-container">
+      <header class="home-header">
+        <div class="mission-badge">
+          <span class="pulse-dot"></span>
+          SYSTEM INFILTRATION PROTOCOL v3.0
+        </div>
+        <h1 class="game-title" data-text="CYBER ESCAPE">CYBER ESCAPE</h1>
+        <p class="game-subtitle">THE HACKER'S MISSION &mdash; <span>Find the Main Server</span></p>
+        <p class="home-tagline">
+          Navigate encrypted network topologies, breach DSA security checkpoints, trace paths with a LIFO Stack, and
+          compute optimal routes using Breadth-First Search.
+        </p>
+      </header>
+
+      <!-- Level Selection Cards -->
+      <div class="level-select-grid" id="level-select-grid">
+        <div class="level-card selected" data-level="1" tabindex="0">
+          <div class="level-card-header">
+            <span class="level-tag">LVL 01</span>
+            <span class="level-status unlocked" id="lvl-status-1">UNLOCKED</span>
+          </div>
+          <h3>BEGINNER</h3>
+          <p class="level-desc">Simple corporate subnet &bull; 10 Nodes &bull; Easy DSA</p>
+          <div class="level-meta">
+            <span>Nodes: <strong>10</strong></span>
+            <span>Checkpoints: <strong>3</strong></span>
+          </div>
+        </div>
+
+        <div class="level-card locked" data-level="2" tabindex="0">
+          <div class="level-card-header">
+            <span class="level-tag">LVL 02</span>
+            <span class="level-status locked" id="lvl-status-2">LOCKED</span>
+          </div>
+          <h3>INTERMEDIATE</h3>
+          <p class="level-desc">Multi-branch firewall grid &bull; 15 Nodes &bull; Medium DSA</p>
+          <div class="level-meta">
+            <span>Nodes: <strong>15</strong></span>
+            <span>Checkpoints: <strong>5</strong></span>
+          </div>
+        </div>
+
+        <div class="level-card locked" data-level="3" tabindex="0">
+          <div class="level-card-header">
+            <span class="level-tag">LVL 03</span>
+            <span class="level-status locked" id="lvl-status-3">LOCKED</span>
+          </div>
+          <h3>EXPERT</h3>
+          <p class="level-desc">Core defense mesh &bull; 22 Nodes &bull; Hard DSA &amp; Path Challenge</p>
+          <div class="level-meta">
+            <span>Nodes: <strong>22</strong></span>
+            <span>Checkpoints: <strong>7</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Primary Home Buttons -->
+      <div class="home-actions">
+        <button id="btn-start-game" class="cyber-btn primary lg">
+          <span class="btn-icon">&#9654;</span> START GAME
+        </button>
+        <button id="btn-how-to-play" class="cyber-btn secondary">
+          <span class="btn-icon">&#9432;</span> HOW TO PLAY
+        </button>
+        <button id="btn-dsa-concepts" class="cyber-btn accent">
+          <span class="btn-icon">&#9783;</span> DSA CONCEPTS
+        </button>
+        <button id="btn-sound-home" class="cyber-btn ghost sound-toggle-btn">
+          <span class="btn-icon" id="home-sound-icon">&#128266;</span>
+          <span id="home-sound-label">SOUND: ON</span>
+        </button>
+      </div>
+
+      <!-- High Score & DSA Proof Strip -->
+      <footer class="home-footer">
+        <div class="stat-pill">
+          <span class="stat-label">HIGH SCORE</span>
+          <span class="stat-value" id="home-high-score">0</span>
+        </div>
+        <div class="stat-pill">
+          <span class="stat-label">ENGINE</span>
+          <span class="stat-value">ADJACENCY LIST &bull; STACK &bull; QUEUE &bull; BFS</span>
+        </div>
+      </footer>
+    </div>
+  </section>
+
+  <!-- ==================== GAME DASHBOARD ==================== -->
+  <section id="game-screen" class="screen">
+    <!-- Top Status Header -->
+    <header class="game-topbar">
+      <div class="topbar-brand">
+        <span class="pulse-dot"></span>
+        <span class="brand-name">CYBER ESCAPE</span>
+        <span class="topbar-sep">|</span>
+        <span id="hud-level-badge" class="hud-badge">LEVEL 1 &mdash; BEGINNER</span>
+      </div>
+
+      <div class="topbar-status" id="status-ticker">
+        System online. Click a glowing connected node to infiltrate.
+      </div>
+
+      <div class="topbar-right">
+        <div class="trace-meter-wrap" title="Firewall Trace Level (5 wrong answers triggers Trace Lockout)">
+          <span class="trace-label">TRACE</span>
+          <div class="trace-bar">
+            <div class="trace-fill" id="hud-trace-fill" style="width: 0%"></div>
+          </div>
+          <span class="trace-count" id="hud-trace-text">0/5</span>
+        </div>
+        <button id="btn-sound-hud" class="icon-btn sound-toggle-btn" title="Toggle Sound">
+          <span id="hud-sound-icon">&#128266;</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Split Workspace: Left/Center Map + Right DSA Panel -->
+    <main class="game-main">
+      <!-- LEFT / CENTER: Interactive Network Map -->
+      <div class="map-viewport" id="map-viewport">
+        <canvas id="network-canvas"></canvas>
+
+        <!-- Floating Legend -->
+        <div class="map-legend">
+          <div class="legend-item"><span class="dot player"></span>You</div>
+          <div class="legend-item"><span class="dot unlocked"></span>Unlocked</div>
+          <div class="legend-item"><span class="dot locked"></span>Checkpoint (Locked)</div>
+          <div class="legend-item"><span class="dot main"></span>Main Server</div>
+          <div class="legend-item"><span class="dot bfs"></span>BFS Shortest Path</div>
+        </div>
+
+        <!-- Map Controls -->
+        <div class="map-tools">
+          <button id="btn-fit-map" class="tool-btn" title="Reset Map View">&#8982; Fit Map</button>
+          <button id="btn-view-adj" class="tool-btn" title="Inspect Adjacency List">{ } Adj List</button>
+        </div>
+
+        <!-- BFS Live Info Banner -->
+        <div id="bfs-banner" class="bfs-banner hidden">
+          <div class="bfs-banner-header">
+            <span class="bfs-tag">BFS SHORTEST PATH</span>
+            <button id="btn-close-bfs" class="close-mini" title="Clear BFS Overlay">&times;</button>
+          </div>
+          <div id="bfs-route-text" class="bfs-route-text"></div>
+          <div id="bfs-metrics-text" class="bfs-metrics-text"></div>
+        </div>
+
+        <!-- Hover Node Tooltip -->
+        <div id="node-tooltip" class="node-tooltip hidden"></div>
+
+        <!-- Server Activation Cinematic Overlay -->
+        <div id="activation-overlay" class="activation-overlay hidden">
+          <div class="activation-ring"></div>
+          <div class="activation-ring delay"></div>
+          <div class="activation-text">MAIN SERVER BREACHED // ROOT ACCESS GRANTED</div>
+        </div>
+      </div>
+
+      <!-- RIGHT PANEL: Telemetry & Live Navigation Stack -->
+      <aside class="right-panel" id="right-panel">
+        <div class="panel-section stats-grid">
+          <div class="hud-stat">
+            <span class="label">SCORE</span>
+            <span class="value neon-cyan" id="hud-score">0</span>
+          </div>
+          <div class="hud-stat">
+            <span class="label">TIME</span>
+            <span class="value neon-blue" id="hud-timer">00:00</span>
+          </div>
+          <div class="hud-stat">
+            <span class="label">HINTS LEFT</span>
+            <span class="value neon-purple" id="hud-hints">3</span>
+          </div>
+          <div class="hud-stat">
+            <span class="label">HIGH SCORE</span>
+            <span class="value neon-gold" id="hud-highscore">0</span>
+          </div>
+        </div>
+
+        <div class="panel-section location-box">
+          <div class="section-header">
+            <span>CURRENT NODE</span>
+            <span class="badge-mini" id="hud-node-type">CLIENT PC</span>
+          </div>
+          <div class="current-node-name" id="hud-current-node">N0: Entry Terminal</div>
+          <div class="connected-list-label">Connected Nodes (<span id="hud-neighbor-count">0</span>):</div>
+          <div class="connected-chips" id="hud-connected-chips"></div>
+        </div>
+
+        <!-- Live LIFO Stack Visualization -->
+        <div class="panel-section stack-section">
+          <div class="section-header">
+            <span>NAVIGATION STACK (LIFO)</span>
+            <span class="stack-op-badge" id="stack-op-badge">READY</span>
+          </div>
+          <div class="stack-meta">
+            <span>Size: <strong id="stack-size">1</strong></span>
+            <span>Top: <strong id="stack-top-label">N0</strong></span>
+          </div>
+          <div class="stack-visual" id="stack-visual">
+            <!-- Stack items rendered dynamically from TOP to BOTTOM -->
+          </div>
+        </div>
+      </aside>
+    </main>
+
+    <!-- BOTTOM CONTROL PANEL -->
+    <footer class="bottom-panel">
+      <button id="btn-back" class="cyber-btn secondary" title="Pop current node from Navigation Stack">
+        <span class="btn-icon">&#8617;</span> BACK (POP)
+      </button>
+      <button id="btn-bfs" class="cyber-btn accent" title="Run BFS using Queue to find Shortest Path">
+        <span class="btn-icon">&#9737;</span> FIND SHORTEST PATH
+      </button>
+      <button id="btn-instructions" class="cyber-btn ghost">
+        <span class="btn-icon">&#9432;</span> INSTRUCTIONS
+      </button>
+      <button id="btn-pause" class="cyber-btn danger-outline">
+        <span class="btn-icon">&#10074;&#10074;</span> PAUSE
+      </button>
+    </footer>
+  </section>
+
+  <!-- ==================== SECURITY CHECKPOINT QUIZ MODAL ==================== -->
+  <div id="quiz-modal" class="modal-backdrop hidden">
+    <div class="modal-card hacker-terminal">
+      <div class="terminal-topbar">
+        <div class="terminal-dots">
+          <span class="t-dot red"></span>
+          <span class="t-dot yellow"></span>
+          <span class="t-dot green"></span>
+        </div>
+        <span class="terminal-title">FIREWALL BREACH // SECURITY CHECKPOINT</span>
+        <button id="btn-quiz-close" class="close-mini" title="Abort Breach">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <div class="breach-meta">
+          <span class="breach-node-tag" id="quiz-node-tag">TARGET: SEC-01</span>
+          <span class="breach-topic-tag" id="quiz-topic-tag">TOPIC: STACK</span>
+          <span class="breach-diff-tag" id="quiz-diff-tag">EASY</span>
+        </div>
+
+        <p class="breach-prompt-prefix">&gt;_ DECRYPT SECURITY PROTOCOL TO UNLOCK NODE:</p>
+        <h3 class="quiz-question" id="quiz-question-text">Question text goes here...</h3>
+
+        <div class="quiz-options" id="quiz-options">
+          <!-- 4 options dynamically injected -->
+        </div>
+
+        <div id="quiz-hint-box" class="quiz-hint-box hidden">
+          <strong>HINT:</strong> <span id="quiz-hint-text"></span>
+        </div>
+
+        <div id="quiz-feedback-box" class="quiz-feedback-box hidden">
+          <div class="feedback-status" id="quiz-feedback-status"></div>
+          <p class="feedback-explanation" id="quiz-explanation-text"></p>
+        </div>
+
+        <div class="modal-footer">
+          <button id="btn-quiz-hint" class="cyber-btn ghost sm">
+            USE HINT (-25 PTS) &bull; <span id="quiz-hints-remaining">3</span> LEFT
+          </button>
+          <div class="modal-footer-right">
+            <button id="btn-quiz-abort" class="cyber-btn ghost sm">ABORT</button>
+            <button id="btn-quiz-retry" class="cyber-btn secondary sm hidden">RETRY BREACH</button>
+            <button id="btn-quiz-continue" class="cyber-btn primary sm hidden">ACCESS NODE &rarr;</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== SHORTEST PATH CHALLENGE MODAL ==================== -->
+  <div id="challenge-modal" class="modal-backdrop hidden">
+    <div class="modal-card hacker-terminal wide">
+      <div class="terminal-topbar">
+        <div class="terminal-dots">
+          <span class="t-dot red"></span>
+          <span class="t-dot yellow"></span>
+          <span class="t-dot green"></span>
+        </div>
+        <span class="terminal-title">FINAL MISSION // SHORTEST PATH CHALLENGE</span>
+      </div>
+
+      <div class="modal-body">
+        <div class="challenge-intro">
+          <span class="breach-topic-tag">MAIN SERVER PROXIMITY DETECTED</span>
+          <p>
+            Before breaching the <strong>Main Server</strong>, analyze the network routes from
+            <strong id="challenge-start-label">Entry Node</strong> to the <strong>Main Server</strong>.
+            Select the route with the <strong>fewest connections (edges)</strong>. Actual BFS will verify your
+            selection!
+          </p>
+        </div>
+
+        <div class="challenge-routes" id="challenge-routes">
+          <!-- Candidate route cards rendered here -->
+        </div>
+
+        <div id="challenge-result-box" class="quiz-feedback-box hidden">
+          <div class="feedback-status" id="challenge-result-status"></div>
+          <p class="feedback-explanation" id="challenge-result-details"></p>
+        </div>
+
+        <div class="modal-footer">
+          <span class="challenge-bonus-note">+150 BONUS PTS for optimal BFS route selection</span>
+          <div class="modal-footer-right">
+            <button id="btn-challenge-proceed" class="cyber-btn primary hidden">
+              BREACH MAIN SERVER &rarr;
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== HOW TO PLAY MODAL ==================== -->
+  <div id="howto-modal" class="modal-backdrop hidden">
+    <div class="modal-card wide">
+      <div class="terminal-topbar">
+        <span class="terminal-title">MISSION BRIEFING // HOW TO PLAY</span>
+        <button id="btn-howto-close" class="close-mini">&times;</button>
+      </div>
+      <div class="modal-body howto-grid">
+        <div class="howto-item">
+          <h4>1. Explore the Graph</h4>
+          <p>The network is a real <strong>Graph (Adjacency List)</strong>. You can only travel between directly
+            connected glowing nodes.</p>
+        </div>
+        <div class="howto-item">
+          <h4>2. Breach Checkpoints</h4>
+          <p>Locked nodes are Security Checkpoints. Click one to trigger a <strong>DSA Quiz Breach</strong>. Correct
+            answers unlock the node (+100 pts).</p>
+        </div>
+        <div class="howto-item">
+          <h4>3. Stack Navigation</h4>
+          <p>Every move <strong>PUSH</strong>es your destination onto the Navigation Stack. Press <strong>BACK</strong>
+            to <strong>POP</strong> and retrace your steps.</p>
+        </div>
+        <div class="howto-item">
+          <h4>4. BFS Shortest Path</h4>
+          <p>Click <strong>FIND SHORTEST PATH</strong> anytime to run real <strong>Breadth-First Search</strong> using a
+            Queue and visualize the optimal route.</p>
+        </div>
+        <div class="howto-item">
+          <h4>5. Shortest Path Challenge</h4>
+          <p>When approaching the Main Server, compare candidate routes and pick the shortest one verified by BFS for
+            +150 bonus points.</p>
+        </div>
+        <div class="howto-item">
+          <h4>6. Watch Firewall Trace</h4>
+          <p>Wrong quiz answers increase your Firewall Trace meter. Reaching 5/5 trace triggers a lockout (Game Over).
+            Use hints wisely (-25 pts)!</p>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div></div>
+        <button id="btn-howto-ok" class="cyber-btn primary sm">GOT IT</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== DSA LEARNING MODE MODAL ==================== -->
+  <div id="dsa-modal" class="modal-backdrop hidden">
+    <div class="modal-card xl">
+      <div class="terminal-topbar">
+        <span class="terminal-title">DSA ARCHITECTURE LAB // REAL DATA STRUCTURES IN ACTION</span>
+        <button id="btn-dsa-close" class="close-mini">&times;</button>
+      </div>
+      <div class="modal-body">
+        <div class="dsa-tabs" id="dsa-tabs">
+          <button class="dsa-tab active" data-tab="graph">Graph (Adjacency List)</button>
+          <button class="dsa-tab" data-tab="stack">Stack (LIFO)</button>
+          <button class="dsa-tab" data-tab="queue">Queue (FIFO)</button>
+          <button class="dsa-tab" data-tab="bfs">BFS Shortest Path</button>
+        </div>
+
+        <!-- Tab 1: Graph -->
+        <div class="dsa-tab-panel active" id="tab-graph">
+          <div class="dsa-split">
+            <div class="dsa-explain">
+              <h4>How Cyber Escape Uses a Graph</h4>
+              <p>Every server, workstation, checkpoint, and the Main Server is a <strong>vertex (node)</strong>. Network
+                cables are undirected <strong>edges</strong> stored in an <code>Adjacency List</code>
+                (<code>Map&lt;nodeId, Set&lt;neighborId&gt;&gt;</code>).</p>
+              <ul>
+                <li><strong>O(1)</strong> neighbor lookup via Map</li>
+                <li>Movement validation checks <code>graph.areConnected(current, target)</code></li>
+                <li>Each node stores <code>locked</code>, <code>visited</code>, and <code>type</code> state</li>
+              </ul>
+            </div>
+            <div class="dsa-live-box">
+              <div class="live-header">
+                <span>LIVE ADJACENCY LIST (<span id="adj-level-label">Level 1</span>)</span>
+                <select id="adj-level-select" class="cyber-select">
+                  <option value="1">Level 1 (10 Nodes)</option>
+                  <option value="2">Level 2 (15 Nodes)</option>
+                  <option value="3">Level 3 (22 Nodes)</option>
+                </select>
+              </div>
+              <pre id="live-adj-output" class="code-box"></pre>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Stack -->
+        <div class="dsa-tab-panel" id="tab-stack">
+          <div class="dsa-split">
+            <div class="dsa-explain">
+              <h4>How Cyber Escape Uses a Stack (LIFO)</h4>
+              <p>A <strong>Stack</strong> follows <strong>Last-In, First-Out (LIFO)</strong>. Every time you travel
+                forward to a node, we call <code>stack.push(nodeId)</code>. Pressing <strong>BACK</strong> calls
+                <code>stack.pop()</code> and moves you to <code>stack.peek()</code>.
+              </p>
+              <div class="lab-controls">
+                <button id="lab-stack-push" class="cyber-btn primary sm">PUSH NEXT NODE</button>
+                <button id="lab-stack-pop" class="cyber-btn secondary sm">POP TOP</button>
+                <button id="lab-stack-reset" class="cyber-btn ghost sm">RESET</button>
+              </div>
+              <pre id="lab-stack-log" class="code-box small"></pre>
+            </div>
+            <div class="dsa-live-box">
+              <div class="live-header"><span>REAL NavigationStack STATE</span></div>
+              <div id="lab-stack-visual" class="lab-stack-visual"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 3: Queue -->
+        <div class="dsa-tab-panel" id="tab-queue">
+          <div class="dsa-split">
+            <div class="dsa-explain">
+              <h4>How Cyber Escape Uses a Queue (FIFO)</h4>
+              <p>A <strong>Queue</strong> follows <strong>First-In, First-Out (FIFO)</strong>. BFS relies on a Queue so
+                nodes are explored level-by-level in order of distance from the start: <code>queue.enqueue(node)</code>
+                adds to the rear, <code>queue.dequeue()</code> removes from the front.</p>
+              <div class="lab-controls">
+                <button id="lab-queue-enq" class="cyber-btn accent sm">ENQUEUE NODE</button>
+                <button id="lab-queue-deq" class="cyber-btn secondary sm">DEQUEUE FRONT</button>
+                <button id="lab-queue-reset" class="cyber-btn ghost sm">RESET</button>
+              </div>
+              <pre id="lab-queue-log" class="code-box small"></pre>
+            </div>
+            <div class="dsa-live-box">
+              <div class="live-header"><span>REAL CyberQueue STATE (FRONT &rarr; REAR)</span></div>
+              <div id="lab-queue-visual" class="lab-queue-visual"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 4: BFS -->
+        <div class="dsa-tab-panel" id="tab-bfs">
+          <div class="dsa-split">
+            <div class="dsa-explain">
+              <h4>How BFS Guarantees the Shortest Path</h4>
+              <p>Because every network edge has unit weight (1 hop), <strong>Breadth-First Search</strong> explores all
+                nodes at distance 1, then distance 2, then distance 3 using a <code>CyberQueue</code> and a
+                <code>parent</code> map. The first time BFS reaches the Main Server, backtracking through
+                <code>parent</code> yields the minimum-hop route.
+              </p>
+              <div class="lab-controls">
+                <button id="lab-bfs-step" class="cyber-btn primary sm">STEP BFS</button>
+                <button id="lab-bfs-run" class="cyber-btn accent sm">RUN FULL BFS</button>
+                <button id="lab-bfs-reset" class="cyber-btn ghost sm">RESET</button>
+              </div>
+              <div id="lab-bfs-summary" class="bfs-summary-pill">Click STEP BFS to trace real Queue operations on Level
+                1.</div>
+            </div>
+            <div class="dsa-live-box">
+              <div class="live-header"><span>REAL-TIME BFS EXECUTION TRACE</span></div>
+              <pre id="lab-bfs-trace" class="code-box"></pre>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== PAUSE MODAL ==================== -->
+  <div id="pause-modal" class="modal-backdrop hidden">
+    <div class="modal-card narrow">
+      <div class="terminal-topbar">
+        <span class="terminal-title">SYSTEM PAUSED</span>
+      </div>
+      <div class="modal-body pause-actions">
+        <button id="btn-resume" class="cyber-btn primary">RESUME MISSION</button>
+        <button id="btn-restart-pause" class="cyber-btn secondary">RESTART LEVEL</button>
+        <button id="btn-pause-dsa" class="cyber-btn accent">DSA CONCEPTS</button>
+        <button id="btn-pause-sound" class="cyber-btn ghost sound-toggle-btn">TOGGLE SOUND</button>
+        <button id="btn-exit-home" class="cyber-btn danger-outline">EXIT TO HOME</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ==================== VICTORY SCREEN ==================== -->
+  <section id="victory-screen" class="screen overlay-screen">
+    <div class="result-card victory">
+      <div class="server-core-emblem">
+        <div class="core-pulse"></div>
+        <span>MAIN SERVER</span>
+      </div>
+      <div class="mission-badge success">ROOT ACCESS ACQUIRED</div>
+      <h2 class="result-title">MISSION COMPLETED</h2>
+      <p class="result-sub" id="victory-subtitle">Main Server compromised and extracted.</p>
+
+      <div class="result-stats-grid">
+        <div class="r-stat"><span>TOTAL SCORE</span><strong id="vic-score">0</strong></div>
+        <div class="r-stat"><span>TIME TAKEN</span><strong id="vic-time">00:00</strong></div>
+        <div class="r-stat"><span>NODES VISITED</span><strong id="vic-nodes">0</strong></div>
+        <div class="r-stat"><span>CORRECT / WRONG</span><strong id="vic-answers">0 / 0</strong></div>
+      </div>
+
+      <div class="final-path-box">
+        <span class="label">FINAL NETWORK PATH:</span>
+        <div id="vic-path" class="final-path-chain"></div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-next-level" class="cyber-btn primary">NEXT LEVEL &rarr;</button>
+        <button id="btn-play-again" class="cyber-btn secondary">PLAY AGAIN</button>
+        <button id="btn-victory-home" class="cyber-btn ghost">MAIN MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== GAME OVER SCREEN ==================== -->
+  <section id="gameover-screen" class="screen overlay-screen">
+    <div class="result-card gameover">
+      <div class="mission-badge danger">FIREWALL ALERT: 100%</div>
+      <h2 class="result-title danger">TRACE DETECTED</h2>
+      <p class="result-sub">Too many failed security breaches exposed your terminal location.</p>
+
+      <div class="result-stats-grid">
+        <div class="r-stat"><span>SCORE</span><strong id="go-score">0</strong></div>
+        <div class="r-stat"><span>TIME</span><strong id="go-time">00:00</strong></div>
+        <div class="r-stat"><span>CHECKPOINTS</span><strong id="go-checkpoints">0</strong></div>
+        <div class="r-stat"><span>WRONG ANSWERS</span><strong id="go-wrong">0</strong></div>
+      </div>
+
+      <div class="result-actions">
+        <button id="btn-retry-level" class="cyber-btn primary">RETRY LEVEL</button>
+        <button id="btn-gameover-home" class="cyber-btn ghost">MAIN MENU</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- Ordered Scripts (No ES Module import issues on file://) -->
+  <script src="js/dsa.js"></script>
+  <script src="js/questions.js"></script>
+  <script src="js/levels.js"></script>
+  <script src="js/audio.js"></script>
+  <script src="js/renderer.js"></script>
+  <script src="js/game.js"></script>
+</body>
+
+</html>
